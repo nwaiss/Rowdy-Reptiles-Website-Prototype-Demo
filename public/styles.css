@@ -416,6 +416,19 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
   line-height: 1.1;
 }
 .social-btn-sub { font-size: 0.85rem; font-weight: 600; opacity: 0.92; }
+.social-btn-head { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+/* "For UF students" tag under the GroupMe title: the chat is for
+   students, not alumni or fans in general. */
+.social-btn-tag {
+  padding: 3px 10px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  max-width: 100%;
+}
 .social-groupme { background: var(--navy); box-shadow: 0 4px 0 var(--navy-deep); }
 .social-instagram { background: var(--orange); color: var(--navy-deep); box-shadow: 0 4px 0 var(--orange-dark); }
 
@@ -590,10 +603,13 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
 
 
 /* ---------- Footer ---------- */
+/* One centered column: copyright, then the links, then (demo only) the
+   Admin button. Links wrap onto centered rows on narrow screens. */
 .site-footer {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  text-align: center;
   gap: 12px;
   padding: 18px 24px;
   border-top: 1px solid var(--border);
@@ -602,7 +618,7 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
   flex-wrap: wrap;
 }
 .site-footer p { margin: 0; }
-.footer-links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; }
 .footer-links a { color: var(--text-muted); text-decoration: underline; text-underline-offset: 2px; }
 .footer-links a:hover { color: var(--orange-dark); }
 
@@ -633,6 +649,7 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
   .social-btn { padding: 14px 10px 16px; }
   .social-btn-main { font-size: 1.05rem; }
   .social-btn-sub { font-size: 0.8rem; }
+  .social-btn-tag { padding: 2px 8px; font-size: 0.66rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
