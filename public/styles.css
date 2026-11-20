@@ -76,15 +76,21 @@
    up together instead of hand-tuning each one. */
 html { font-size: 18px; }
 /* Demo only: the footer Admin button (the real site has no admin link).
-   Blue with white text, on its own row at the right of the centered footer. */
+   Floats in the bottom-right corner of the window, outside the page
+   layout: nothing else on the page is sized or placed around it. */
 .footer-admin-btn {
-  align-self: flex-end;
-  padding: 6px 14px;
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 50;
+  box-shadow: 0 2px 8px rgba(10, 20, 66, 0.3);
+  padding: 3px 10px;
   border: 1px solid var(--navy);
   border-radius: var(--radius-sm);
   background: var(--navy);
   color: #fff;
   font-family: var(--font-display);
+  font-size: 0.8rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   transition: background-color 0.15s ease;
@@ -606,19 +612,18 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
 
 
 /* ---------- Footer ---------- */
-/* One centered column: copyright, then the links, then (demo only) the
-   Admin button. Links wrap onto centered rows on narrow screens. */
+/* One compact centered column: copyright, then the links (they wrap onto
+   centered rows on narrow screens). */
 .site-footer {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 12px;
-  padding: 18px 24px;
+  gap: 6px;
+  padding: 12px 24px;
   border-top: 1px solid var(--border);
   color: var(--text-muted);
   font-size: 0.85rem;
-  flex-wrap: wrap;
 }
 .site-footer p { margin: 0; }
 .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; }
