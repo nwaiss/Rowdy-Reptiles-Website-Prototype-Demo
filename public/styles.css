@@ -629,6 +629,22 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
 .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; }
 .footer-links a { color: var(--text-muted); text-decoration: underline; text-underline-offset: 2px; }
 .footer-links a:hover { color: var(--orange-dark); }
+/* PC: copyright and links share one centered row, split by a thin
+   divider, at a normal desktop footer size (~15px on screen after the
+   1.5 zoom). From 1220px the row fits with room to spare before the
+   bottom-right corner; narrower windows keep the two-line stack. */
+@media (min-width: 1220px) {
+  .site-footer { flex-direction: row; justify-content: center; gap: 12px; font-size: 0.55rem; }
+  .footer-links { gap: 6px 12px; }
+  .footer-links::before {
+    content: "";
+    align-self: center;
+    width: 1px;
+    height: 1.1em;
+    background: var(--text-muted);
+    opacity: 0.5;
+  }
+}
 
 /* ---------- Privacy / accessibility pages ----------
    Plain reading pages: one column of text in the site's colors. */
