@@ -9,7 +9,7 @@
  *   1. Helpers (DOM, toasts, API calls, confirm dialog, busy buttons)
  *   2. Session (login / logout)
  *   3. Line control
- *   4. Urgent message
+ *   4. Urgent message and Information to Know
  *   5. GroupMe / Instagram links
  *   6. Line counter subtext
  *   7. Polling
@@ -27,8 +27,6 @@
     line: null,
     /** The rules as currently published, for detecting unsaved edits. */
     rules: [],
-    /** The urgent message as currently posted, or null. */
-    announcement: null,
   };
 
   // =====================================================================
@@ -228,33 +226,6 @@
   // 3. Line control
   // =====================================================================
 
-  /** "9:41:07 PM" */
-  function formatTime(iso) {
-    return iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '';
-  }
-
-  /** Shows whether the Google Sheet is connected and readable. */
-  function renderSheetStatus(sheet) {
-    const el = $('#sheetStatus');
-    let text;
-    let ok = false;
-    if (!sheet.configured) {
-      text = sheet.error
-        ? `Google Sheet not connected: ${sheet.error} The count is the extra amount only.`
-        : 'Google Sheet not connected. The count is the extra amount only.';
-    } else if (sheet.ok) {
-      text = `Google Sheet connected · last read ${formatTime(sheet.readAt)}`;
-      ok = true;
-    } else if (sheet.readAt) {
-      text = `Can't read the Google Sheet right now (${sheet.error}). Using its last number, from ${formatTime(sheet.readAt)}.`;
-    } else {
-      text = `Can't read the Google Sheet (${sheet.error || 'no response yet'}). Counting the extra amount only.`;
-    }
-    el.textContent = text;
-    el.classList.toggle('ok', ok);
-    el.classList.toggle('warn', !ok);
-  }
-
   /** Toggles the `hidden` class: shown when `show` is true. */
   function showIf(selector, show) {
     $(selector).classList.toggle('hidden', !show);
@@ -263,7 +234,6 @@
   function renderLine(line) {
     state.line = line;
     const admitted = line.active && line.mode === 'admitted';
-    renderSheetStatus(line.sheet);
     showIf('#lineStartCard', !line.active);
     showIf('#lineLiveControls', line.active);
 
@@ -274,10 +244,12 @@
     if (admitted) {
       $('#adminCountBreakdown').textContent = 'Students admitted into the stadium';
     } else {
-      const sign = line.extra < 0 ? '−' : '+';
-      const base = line.sheet.configured ? `Sheet ${line.base}` : 'No sheet';
-      $('#adminCountBreakdown').textContent = line.active ? `${base} ${sign} ${Math.abs(line.extra)} extra` : '';
+      $('#adminCountBreakdown').textContent = line.active
+        ? `${line.banded} banded + ${line.afterBand} counted after the last band`
+        : '';
     }
+    $('#bandedNow').textContent = line.lineBanded ?? 0;
+    $('#afterBandNow').textContent = line.lineAfterBand ?? 0;
     showIf('#adminBandNotice', line.active && !admitted && line.bandsOut);
     showIf('#adminCapacityNotice', admitted && line.capacityReached);
 
@@ -289,8 +261,9 @@
     setUndoableFlag('#noMoreBandsBtn', line.bandsOut, 'No More Bands', 'Undo No More Bands');
     setUndoableFlag('#capacityReachedBtn', line.capacityReached, 'Capacity Reached', 'Undo Capacity Reached');
     $('#modeSwitchBtn').textContent = admitted ? 'Back to Line Count' : 'Switch to Stadium Count';
-    // The urgent message comes with every line response (one poll, not two).
-    renderAnnouncement(line.announcement || null);
+    // The posted messages come with every line response (one poll, not three).
+    urgentBoard.render(line.announcement || null);
+    infoBoard.render(line.info || null);
   }
 
   /**
@@ -362,28 +335,26 @@
     e.preventDefault();
     const started = await lineAction(e.submitter || $('#lineStartForm button'), 'api/line/start', 'POST', {
       label: $('#lineLabelInput').value,
-      extra: $('#lineExtraStartInput').value,
     }, 'Line started.');
-    if (started) {
-      $('#lineLabelInput').value = '';
-      $('#lineExtraStartInput').value = '0';
-    }
+    if (started) $('#lineLabelInput').value = '';
   });
 
-  // Typing a number and pressing Set (or Enter) is the main way to enter the count.
-  $('#extraSetForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const input = $('#extraSetInput');
-    if (input.value.trim() === '') { toast('Enter a number first.', 'error'); return; }
-    const saved = await lineAction(e.submitter || $('#extraSetForm button'), 'api/line/extra', 'PUT', { extra: input.value }, 'Extra count updated.');
-    if (saved) input.value = '';
-  });
+  /**
+   * One of the two typed line numbers. Type it and press Set (or Enter).
+   * Like the stadium count, a number field needs no confirmation.
+   */
+  function countForm(formSel, inputSel, path, field, successMessage) {
+    $(formSel).addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = $(inputSel);
+      if (input.value.trim() === '') { toast('Enter a number first.', 'error'); return; }
+      const saved = await lineAction(e.submitter || $(`${formSel} button`), path, 'PUT', { [field]: input.value }, successMessage);
+      if (saved) input.value = '';
+    });
+  }
 
-  // +1 / −1 aren't disabled while busy: quick repeated taps should all count.
-  $('#lineQuickAdjust').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-delta]');
-    if (btn) lineAction(null, 'api/line/extra', 'PATCH', { delta: Number(btn.dataset.delta) });
-  });
+  countForm('#bandedSetForm', '#bandedSetInput', 'api/line/banded', 'banded', 'Banded count updated.');
+  countForm('#afterBandSetForm', '#afterBandSetInput', 'api/line/after-band', 'afterBand', 'Count after the last band updated.');
 
   // No More Bands, or its undo once set (see setUndoableFlag in renderLine).
   $('#noMoreBandsBtn').addEventListener('click', async (e) => {
@@ -473,105 +444,143 @@
   });
 
   // =====================================================================
-  // 4. Urgent message
+  // 4. Urgent message and Information to Know
   // =====================================================================
-  // One message at a time. Posting while one is up replaces it (the home
-  // page then says "Updated" with the new time); Take Down removes it and
-  // the home page goes back to normal.
+  // Two message boxes that work the same way. One message each at a time.
+  // Posting while one is up replaces it (the home page then says "Updated"
+  // with the new time); Take Down removes it and the box disappears.
+  //   - Urgent message: red, for things everyone must see right now.
+  //   - Information to Know: blue, for everyday details ("Banding will
+  //     begin at 6:00 AM", "Final line check is at 9:30 PM").
 
   /** "Oct 28, 10:30 PM" */
   function formatStamp(iso) {
     return new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   }
 
-  /** What was last put in the text box from the server, to spot officer edits. */
-  let announcementPrefill = '';
+  /**
+   * Wires up one message box on the dashboard.
+   *
+   * @param {object} opts
+   * @param {string} opts.prefix   Element id prefix (e.g. "announcement" → #announcementForm).
+   * @param {string} opts.path     API path ("api/announcement"); the response key is its last part.
+   * @param {'danger'|'accent'} opts.tone  Confirm button color.
+   * @param {object} opts.text     Wording for labels, dialogs and toasts.
+   * @returns {{render: (message: object|null) => void}}
+   */
+  function messageBoard({ prefix, path, tone, text }) {
+    const key = path.split('/').pop();
+    const el = (suffix) => $(`#${prefix}${suffix}`);
+    /** The message as currently posted, or null. */
+    let current = null;
+    /** What was last put in the text box from the server, to spot officer edits. */
+    let prefill = '';
 
-  function updateAnnouncementCount() {
-    $('#announcementCount').textContent = $('#announcementInput').value.length;
-  }
+    const updateCount = () => { el('Count').textContent = el('Input').value.length; };
 
-  function renderAnnouncement(announcement) {
-    const previous = state.announcement;
-    state.announcement = announcement;
-    const live = Boolean(announcement);
-    showIf('#announcementLive', live);
-    showIf('#announcementRemoveBtn', live);
-    $('#announcementPostBtn').textContent = live ? 'Update Message' : 'Post Message';
-    $('#announcementInputLabel').textContent = live ? 'Edit the message' : 'New message';
-    if (live) {
-      $('#announcementLiveText').textContent = announcement.message;
-      $('#announcementLiveTime').textContent = announcement.updatedAt !== announcement.postedAt
-        ? `Updated ${formatStamp(announcement.updatedAt)}`
-        : `Posted ${formatStamp(announcement.postedAt)}`;
-    }
-    // Load the live message into the box for editing, unless the officer
-    // has already started typing something else.
-    const input = $('#announcementInput');
-    if (previous?.updatedAt !== announcement?.updatedAt && input.value === announcementPrefill) {
-      announcementPrefill = live ? announcement.message : '';
-      input.value = announcementPrefill;
-      updateAnnouncementCount();
-    }
-  }
-
-  $('#announcementInput').addEventListener('input', updateAnnouncementCount);
-
-  $('#announcementForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const button = $('#announcementPostBtn');
-    const message = $('#announcementInput').value.trim();
-    if (!message) { toast('Type a message first.', 'error'); return; }
-    const updating = Boolean(state.announcement);
-    if (updating && message === state.announcement.message) { toast('No changes to post.'); return; }
-    const confirmed = await confirmAction(updating
-      ? {
-        title: 'Update the urgent message?',
-        message: `Everyone on the site will see the new wording, marked with the time it was updated:\n\n${message}`,
-        confirmLabel: 'Update',
-        tone: 'danger',
+    function render(message) {
+      const previous = current;
+      current = message;
+      const live = Boolean(message);
+      showIf(`#${prefix}Live`, live);
+      showIf(`#${prefix}RemoveBtn`, live);
+      el('PostBtn').textContent = live ? text.updateLabel : text.postLabel;
+      el('InputLabel').textContent = live ? text.editLabel : text.newLabel;
+      if (live) {
+        el('LiveText').textContent = message.message;
+        el('LiveTime').textContent = message.updatedAt !== message.postedAt
+          ? `Updated ${formatStamp(message.updatedAt)}`
+          : `Posted ${formatStamp(message.postedAt)}`;
       }
-      : {
-        title: 'Post this urgent message?',
-        message: `It will show in red at the top of the home page for everyone, with the time it was posted:\n\n${message}`,
-        confirmLabel: 'Post',
-        tone: 'danger',
+      // Load the live message into the box for editing, unless the officer
+      // has already started typing something else.
+      const input = el('Input');
+      if (previous?.updatedAt !== message?.updatedAt && input.value === prefill) {
+        prefill = live ? message.message : '';
+        input.value = prefill;
+        updateCount();
+      }
+    }
+
+    el('Input').addEventListener('input', updateCount);
+
+    el('Form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const button = el('PostBtn');
+      const message = el('Input').value.trim();
+      if (!message) { toast('Type a message first.', 'error'); return; }
+      const updating = Boolean(current);
+      if (updating && message === current.message) { toast('No changes to post.'); return; }
+      const confirmed = await confirmAction(updating
+        ? { title: text.updateTitle, message: `${text.updateBody}\n\n${message}`, confirmLabel: 'Update', tone }
+        : { title: text.postTitle, message: `${text.postBody}\n\n${message}`, confirmLabel: 'Post', tone });
+      if (!confirmed) return;
+      await withBusy(button, async () => {
+        try {
+          const posted = (await api(path, 'PUT', { message }))[key];
+          // The box now matches what's live, so later polls may refresh it.
+          prefill = el('Input').value = posted.message;
+          updateCount();
+          skipInFlightLineRequests();
+          render(posted);
+          toast(updating ? text.updatedToast : text.postedToast, 'success');
+        } catch (err) {
+          toast(err.message, 'error');
+        }
       });
-    if (!confirmed) return;
-    await withBusy(button, async () => {
-      try {
-        const { announcement } = await api('api/announcement', 'PUT', { message });
-        // The box now matches what's live, so later polls may refresh it.
-        announcementPrefill = $('#announcementInput').value = announcement.message;
-        updateAnnouncementCount();
-        skipInFlightLineRequests();
-        renderAnnouncement(announcement);
-        toast(updating ? 'Message updated.' : 'Message posted.', 'success');
-      } catch (err) {
-        toast(err.message, 'error');
-      }
     });
+
+    el('RemoveBtn').addEventListener('click', async (e) => {
+      const button = e.currentTarget;
+      const confirmed = await confirmAction({ title: text.removeTitle, message: text.removeBody, confirmLabel: 'Take Down', tone });
+      if (!confirmed) return;
+      await withBusy(button, async () => {
+        try {
+          await api(path, 'DELETE', {});
+          skipInFlightLineRequests();
+          render(null);
+          toast(text.removedToast, 'success');
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      });
+    });
+
+    return { render };
+  }
+
+  const urgentBoard = messageBoard({
+    prefix: 'announcement',
+    path: 'api/announcement',
+    tone: 'danger',
+    text: {
+      postLabel: 'Post Message', updateLabel: 'Update Message',
+      newLabel: 'New message', editLabel: 'Edit the message',
+      postTitle: 'Post this urgent message?',
+      postBody: 'It will show in red at the top of the home page for everyone, with the time it was posted:',
+      updateTitle: 'Update the urgent message?',
+      updateBody: 'Everyone on the site will see the new wording, marked with the time it was updated:',
+      removeTitle: 'Take down the urgent message?',
+      removeBody: 'It will disappear from the home page, which goes back to normal.',
+      postedToast: 'Message posted.', updatedToast: 'Message updated.', removedToast: 'Message taken down.',
+    },
   });
 
-  $('#announcementRemoveBtn').addEventListener('click', async (e) => {
-    const button = e.currentTarget;
-    const confirmed = await confirmAction({
-      title: 'Take down the urgent message?',
-      message: 'It will disappear from the home page, which goes back to normal.',
-      confirmLabel: 'Take Down',
-      tone: 'danger',
-    });
-    if (!confirmed) return;
-    await withBusy(button, async () => {
-      try {
-        await api('api/announcement', 'DELETE', {});
-        skipInFlightLineRequests();
-        renderAnnouncement(null);
-        toast('Message taken down.', 'success');
-      } catch (err) {
-        toast(err.message, 'error');
-      }
-    });
+  const infoBoard = messageBoard({
+    prefix: 'info',
+    path: 'api/info',
+    tone: 'accent',
+    text: {
+      postLabel: 'Post Information', updateLabel: 'Update Information',
+      newLabel: 'New information', editLabel: 'Edit the information',
+      postTitle: 'Post this information?',
+      postBody: 'It will show in the blue "Information to Know" box near the top of the home page for everyone, with the time it was posted:',
+      updateTitle: 'Update the information?',
+      updateBody: 'Everyone on the site will see the new wording, marked with the time it was updated:',
+      removeTitle: 'Take down the information?',
+      removeBody: 'The "Information to Know" box will disappear from the home page.',
+      postedToast: 'Information posted.', updatedToast: 'Information updated.', removedToast: 'Information taken down.',
+    },
   });
 
   // =====================================================================
@@ -798,12 +807,25 @@
     return node;
   }
 
+  /** What each rules item can be, as named in the editor. */
+  const RULE_TYPES = [
+    ['heading', 'Heading'],
+    ['text', 'Paragraph'],
+    ['rule', 'Rule'],
+  ];
+
+  /** Older saved rules were plain strings; treat those as rules. */
+  function asRuleItem(item) {
+    return typeof item === 'string' ? { type: 'rule', text: item } : item;
+  }
+
   /**
-   * Builds one editable rule row from DOM calls (never an HTML string: the
+   * Builds one editable row from DOM calls (never an HTML string: the
    * site's Content-Security-Policy makes browsers refuse innerHTML). The
-   * rule text goes in via .value.
+   * text goes in via .value.
+   * @param {{type: string, text: string}} item
    */
-  function ruleEditorItem(text) {
+  function ruleEditorItem(item) {
     const tool = (action, label, extraClass) => {
       const button = createEl('button', `rule-tool${extraClass ? ` ${extraClass}` : ''}`, label);
       button.type = 'button';
@@ -812,31 +834,49 @@
     };
     const tools = createEl('div', 'rule-edit-tools');
     tools.append(tool('up', '↑ Up'), tool('down', '↓ Down'), tool('remove', 'Remove', 'rule-tool-remove'));
+    const select = createEl('select', 'rule-type');
+    for (const [value, label] of RULE_TYPES) {
+      const option = createEl('option', '', label);
+      option.value = value;
+      select.append(option);
+    }
+    select.value = item.type;
+    const start = createEl('div', 'rule-edit-start');
+    start.append(createEl('span', 'rule-edit-num'), select);
     const head = createEl('div', 'rule-edit-head');
-    head.append(createEl('span', 'rule-edit-num'), tools);
+    head.append(start, tools);
     const textarea = createEl('textarea');
-    textarea.rows = 3;
-    textarea.maxLength = 500;
-    textarea.value = text;
+    textarea.rows = item.type === 'heading' ? 1 : 3;
+    textarea.maxLength = 1200;
+    textarea.value = item.text;
     const li = createEl('li', 'rule-edit-item');
     li.append(head, textarea);
     return li;
   }
 
-  /** Renumbers the rows and disables Up on the first / Down on the last. */
+  /** Numbers the rows, labels them by type, and disables Up on the first / Down on the last. */
   function refreshRuleEditor() {
     const items = $all('.rule-edit-item', $('#rulesEditorList'));
     items.forEach((li, i) => {
-      li.querySelector('.rule-edit-num').textContent = `Rule ${i + 1}`;
-      li.querySelector('textarea').setAttribute('aria-label', `Rule ${i + 1}`);
+      const type = li.querySelector('.rule-type').value;
+      li.classList.toggle('is-heading', type === 'heading');
+      li.querySelector('.rule-edit-num').textContent = `${i + 1}.`;
+      const name = RULE_TYPES.find(([value]) => value === type)[1];
+      li.querySelector('textarea').setAttribute('aria-label', `Item ${i + 1}: ${name}`);
+      li.querySelector('.rule-type').setAttribute('aria-label', `Item ${i + 1} type`);
       li.querySelector('[data-action="up"]').disabled = i === 0;
       li.querySelector('[data-action="down"]').disabled = i === items.length - 1;
     });
   }
 
-  /** The editor's rules, tidied the same way the server tidies them. */
+  /** The editor's items, tidied the same way the server tidies them. */
   function editorRules() {
-    return $all('#rulesEditorList textarea').map((t) => t.value.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    return $all('#rulesEditorList .rule-edit-item')
+      .map((li) => ({
+        type: li.querySelector('.rule-type').value,
+        text: li.querySelector('textarea').value.replace(/\s+/g, ' ').trim(),
+      }))
+      .filter((item) => item.text);
   }
 
   function hasUnsavedRuleChanges() {
@@ -848,6 +888,7 @@
       toast('Could not load the current rules. Try again.', 'error');
       return;
     }
+    state.rules = state.rules.map(asRuleItem);
     $('#rulesEditorList').replaceChildren(...state.rules.map(ruleEditorItem));
     refreshRuleEditor();
     $('#adminMain').classList.add('hidden');
@@ -880,12 +921,21 @@
     refreshRuleEditor();
   });
 
-  $('#addRuleBtn').addEventListener('click', () => {
-    const li = ruleEditorItem('');
+  $('#rulesEditorList').addEventListener('change', (e) => {
+    if (!e.target.matches('.rule-type')) return;
+    e.target.closest('.rule-edit-item').querySelector('textarea').rows = e.target.value === 'heading' ? 1 : 3;
+    refreshRuleEditor();
+  });
+
+  function addRuleItem(type) {
+    const li = ruleEditorItem({ type, text: '' });
     $('#rulesEditorList').appendChild(li);
     refreshRuleEditor();
     li.querySelector('textarea').focus();
-  });
+  }
+
+  $('#addRuleBtn').addEventListener('click', () => addRuleItem('rule'));
+  $('#addHeadingBtn').addEventListener('click', () => addRuleItem('heading'));
 
   $('#cancelRulesBtn').addEventListener('click', async () => {
     if (hasUnsavedRuleChanges()) {
@@ -903,11 +953,12 @@
   $('#saveRulesBtn').addEventListener('click', async (e) => {
     const button = e.currentTarget;
     const rules = editorRules();
-    if (!rules.length) { toast('Add at least one rule before saving.', 'error'); return; }
+    if (!rules.some((r) => r.type === 'rule')) { toast('Add at least one rule before saving.', 'error'); return; }
     if (!hasUnsavedRuleChanges()) { toast('No changes to save.'); closeRulesEditor(); return; }
+    const count = rules.filter((r) => r.type === 'rule').length;
     const confirmed = await confirmAction({
       title: 'Publish as the official rules?',
-      message: `Exactly what you typed (${rules.length} rule${rules.length === 1 ? '' : 's'}) will replace the current rules on the home page for everyone.\n\nDouble-check spelling and wording first.`,
+      message: `Exactly what you typed (${count} rule${count === 1 ? '' : 's'}, ${rules.length} items in all) will replace the current rules on the home page for everyone.\n\nDouble-check spelling and wording first.`,
       confirmLabel: 'Publish',
     });
     if (!confirmed) return;

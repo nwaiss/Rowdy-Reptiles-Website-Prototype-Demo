@@ -1,15 +1,22 @@
 /**
- * @file Public page script: keeps the line counter and the urgent notice
- * live, and shows the GroupMe / Instagram links and the rules.
+ * @file Public page script: keeps the line counter, the urgent notice and
+ * the "Information to Know" box live, and shows the GroupMe / Instagram
+ * links and the rules.
  *
  * Talks to four read-only endpoints:
- *   GET /api/line     { active, count, label, bandsOut, updatedAt,
- *                       announcement: { message, postedAt, updatedAt } | null }
+ *   GET /api/line     { active, mode, count, banded, afterBand, label,
+ *                       bandsOut, capacityReached, updatedAt,
+ *                       announcement: { message, postedAt, updatedAt } | null,
+ *                       info:         { message, postedAt, updatedAt } | null }
  *   GET /api/links    { groupme, instagram, email }  ('' = not set)
  *   GET /api/subtext  { subtext }  the note under the counter ('' = hide)
- *   GET /api/rules    { rules: string[] }
+ *   GET /api/rules    { rules: { type: 'heading'|'text'|'rule', text }[] }
  *
- * The urgent notice rides along with the line count on purpose: one
+ * In line mode the count is two numbers officers type in: people banded
+ * plus people counted after the last banded person. Both are shown under
+ * the big number, with a note that the total is only an estimate.
+ *
+ * The notices ride along with the line count on purpose: one
  * request per visitor per poll instead of two, which matters at
  * game-day scale (thousands of phones polling every 10s).
  *
@@ -32,12 +39,13 @@
     updated: document.getElementById('lineUpdated'),
     bandNotice: document.getElementById('lineBandNotice'),
     capacityNotice: document.getElementById('lineCapacityNotice'),
+    breakdown: document.getElementById('lineBreakdown'),
+    bandedCount: document.getElementById('lineBandedCount'),
+    afterBandCount: document.getElementById('lineAfterBandCount'),
+    estimate: document.getElementById('lineEstimate'),
     note: document.getElementById('lineCounterNote'),
     rules: document.getElementById('rulesList'),
     subtext: document.getElementById('lineSubtext'),
-    noticeSection: document.getElementById('noticeSection'),
-    noticeMessage: document.getElementById('noticeMessage'),
-    noticeTime: document.getElementById('noticeTime'),
     socials: document.getElementById('socials'),
     groupme: document.getElementById('groupmeLink'),
     instagram: document.getElementById('instagramLink'),
@@ -105,7 +113,8 @@
       els.count.classList.add('flash');
     }
     lastCount = line.active ? line.count : null;
-    renderNotice(line.announcement || null);
+    urgentNotice.render(line.announcement || null);
+    infoNotice.render(line.info || null);
     els.label.textContent = line.active ? line.label : '';
     els.updated.textContent = line.active ? formatUpdated(line.updatedAt) : '';
 
@@ -117,6 +126,15 @@
     // Wristbands only matter while people are lining up; seats once they're inside.
     els.bandNotice.classList.toggle('hidden', !(line.active && !admitted && line.bandsOut));
     els.capacityNotice.classList.toggle('hidden', !(admitted && line.capacityReached));
+    // Banded + counted after the last band, and the "only an estimate" note:
+    // line count only (the stadium count is a single official number).
+    const counting = line.active && !admitted;
+    els.breakdown.classList.toggle('hidden', !counting);
+    els.estimate.classList.toggle('hidden', !counting);
+    if (counting) {
+      els.bandedCount.textContent = line.banded;
+      els.afterBandCount.textContent = line.afterBand;
+    }
   }
 
   async function loadLine() {
@@ -129,9 +147,11 @@
     }
   }
 
-  // ---------- Urgent notice ----------
+  // ---------- Urgent notice and Information to Know ----------
   // Shown between the hero and the line counter only while officials have
   // one posted; otherwise the section is hidden and the page looks as usual.
+  // The urgent notice is red; Information to Know (everyday details like
+  // "Banding begins at 6 AM") is blue and sits right under it.
 
   /** "10:30 PM" today, "Oct 27, 10:30 PM" on any other day. */
   function formatStamp(iso) {
@@ -141,24 +161,37 @@
     return `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`;
   }
 
-  /** updatedAt of the notice on screen, so an unchanged one isn't redrawn. */
-  let shownNotice = null;
-
-  function renderNotice(notice) {
-    const key = notice ? notice.updatedAt : null;
-    // Redrawing identical text every poll would make screen readers
-    // re-announce it (the message is aria-live).
-    if (key === shownNotice) return;
-    shownNotice = key;
-    els.noticeSection.classList.toggle('hidden', !notice);
-    if (!notice) return;
-    // textContent (with CSS keeping line breaks): officers type free text.
-    els.noticeMessage.textContent = notice.message;
-    els.noticeTime.textContent = notice.updatedAt !== notice.postedAt
-      ? `Updated ${formatStamp(notice.updatedAt)}`
-      : `Posted ${formatStamp(notice.postedAt)}`;
-    els.noticeTime.title = `Posted ${new Date(notice.postedAt).toLocaleString()}`;
+  /**
+   * One posted-message box on the page.
+   * @param {string} prefix  Element ids: `${prefix}Section`, `${prefix}Message`, `${prefix}Time`.
+   */
+  function noticeBox(prefix) {
+    const section = document.getElementById(`${prefix}Section`);
+    const messageEl = document.getElementById(`${prefix}Message`);
+    const timeEl = document.getElementById(`${prefix}Time`);
+    /** updatedAt of the message on screen, so an unchanged one isn't redrawn. */
+    let shown = null;
+    return {
+      render(notice) {
+        const key = notice ? notice.updatedAt : null;
+        // Redrawing identical text every poll would make screen readers
+        // re-announce it (the message is aria-live).
+        if (key === shown) return;
+        shown = key;
+        section.classList.toggle('hidden', !notice);
+        if (!notice) return;
+        // textContent (with CSS keeping line breaks): officers type free text.
+        messageEl.textContent = notice.message;
+        timeEl.textContent = notice.updatedAt !== notice.postedAt
+          ? `Updated ${formatStamp(notice.updatedAt)}`
+          : `Posted ${formatStamp(notice.postedAt)}`;
+        timeEl.title = `Posted ${new Date(notice.postedAt).toLocaleString()}`;
+      },
+    };
   }
+
+  const urgentNotice = noticeBox('notice');
+  const infoNotice = noticeBox('info');
 
   // ---------- Polling (pauses in background tabs) ----------
   let pollTimer = null;
@@ -180,21 +213,80 @@
   });
 
   // ---------- Line rules ----------
-  // Rendered with textContent, never innerHTML: the rules are free text an
+  // Rendered with textContent, never innerHTML: the rules are free text a
   // club officer typed, so they must show exactly as typed and never run as markup.
+  //
+  // Each item is a section heading, a plain paragraph, or a bulleted rule.
+  // A rule that starts with a short label ("Line checks: ...") gets that
+  // label in bold, so the long official rules are easy to scan.
+
+  /** Splits "Label: rest" into [label, rest] when the label is short; else null. */
+  function splitLabel(text) {
+    const match = /^([^:.!?]{2,40}):\s+(\S[\s\S]*)$/.exec(text);
+    return match ? [match[1], match[2]] : null;
+  }
+
+  /** One rendered rules item. */
+  function ruleNode(item) {
+    // Older saved rules were plain strings.
+    const rule = typeof item === 'string' ? { type: 'rule', text: item } : item;
+    if (rule.type === 'heading') {
+      const h = document.createElement('h3');
+      h.className = 'rules-heading';
+      h.textContent = rule.text;
+      return h;
+    }
+    if (rule.type === 'text') {
+      const p = document.createElement('p');
+      p.className = 'rules-text';
+      p.textContent = rule.text;
+      return p;
+    }
+    const li = document.createElement('li');
+    const parts = splitLabel(rule.text);
+    if (parts) {
+      const label = document.createElement('strong');
+      label.textContent = `${parts[0]}:`;
+      li.append(label, ` ${parts[1]}`);
+    } else {
+      li.textContent = rule.text;
+    }
+    return li;
+  }
+
+  /**
+   * Builds the rules: headings and paragraphs as they are, and each run of
+   * rules in a row as one bulleted list.
+   */
+  function renderRules(rules) {
+    const nodes = [];
+    let list = null;
+    for (const item of rules) {
+      const node = ruleNode(item);
+      if (node.tagName === 'LI') {
+        if (!list) {
+          list = document.createElement('ul');
+          list.className = 'rules-list';
+          nodes.push(list);
+        }
+        list.append(node);
+      } else {
+        list = null;
+        nodes.push(node);
+      }
+    }
+    els.rules.replaceChildren(...nodes);
+  }
+
   async function loadRules() {
     try {
       const { rules } = await getJson('/api/rules');
-      els.rules.replaceChildren(...rules.map((rule) => {
-        const li = document.createElement('li');
-        li.textContent = rule;
-        return li;
-      }));
+      renderRules(rules);
     } catch {
-      const li = document.createElement('li');
-      li.className = 'rules-loading';
-      li.textContent = 'Could not load the line rules right now.';
-      els.rules.replaceChildren(li);
+      const p = document.createElement('p');
+      p.className = 'rules-loading';
+      p.textContent = 'Could not load the line rules right now.';
+      els.rules.replaceChildren(p);
     }
   }
 

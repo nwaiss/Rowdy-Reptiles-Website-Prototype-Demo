@@ -55,6 +55,19 @@
         </div>
       </div>
 
+      <!-- "Information to Know": everyday details from officers (when
+           banding starts, the final line check time). Blue and calmer than
+           the urgent notice; hidden unless one is posted. -->
+      <div id="infoSection" class="panel notice-section hidden">
+        <div class="notice-card info-card" role="region" aria-labelledby="infoTitle">
+          <div class="notice-head">
+            <span id="infoTitle" class="notice-title">Information to Know</span>
+            <span id="infoTime" class="notice-time"></span>
+          </div>
+          <p id="infoMessage" class="notice-message" aria-live="polite"></p>
+        </div>
+      </div>
+
       <div id="lineCounter" class="panel home-section">
         <h2>Game Line Counter</h2>
         <!-- Two looks, switched by app.js: navy while counting the line, and
@@ -67,13 +80,19 @@
           </div>
           <div id="lineCount" class="line-count" aria-live="polite">—</div>
           <span id="lineCaption" class="scoreboard-caption">in line</span>
+          <!-- The two numbers officers type in; the big number is their sum. -->
+          <p id="lineBreakdown" class="line-breakdown hidden">
+            <span class="line-breakdown-item"><strong id="lineBandedCount">0</strong> banded</span>
+            <span class="line-breakdown-item"><strong id="lineAfterBandCount">0</strong> counted after the last band</span>
+          </p>
           <p id="lineBandNotice" class="band-notice hidden">Last band was given out</p>
           <p id="lineCapacityNotice" class="capacity-notice hidden">Capacity reached: no more seats</p>
           <p id="lineUpdated" class="scoreboard-updated muted"></p>
         </div>
+        <p id="lineEstimate" class="line-estimate hidden">This count is an estimate based on the information we have access to. Please don't take it as an exact or guaranteed number.</p>
         <p id="lineCounterNote" class="muted">Updates automatically while this page is open.</p>
         <!-- Officers can change this note (/api/subtext); app.js fills it in. -->
-        <p id="lineSubtext" class="muted">Only 500 wristbands are given out, even though the lower bowl seats 700 students — get here early to make sure you get one.</p>
+        <p id="lineSubtext" class="muted">The number of wristbands handed out changes from game to game. A wristband does not guarantee you a spot in the lower bowl, and not having one does not mean you won't get into the lower bowl.</p>
       </div>
 
       <!-- GroupMe (left) and Instagram (right) cards. The links come from
@@ -120,10 +139,12 @@
       <div id="lineRules" class="panel home-section">
         <h2>Line Rules</h2>
         <div class="rules-card">
-          <!-- Filled from /api/rules. -->
-          <ul id="rulesList" class="rules-list" aria-live="polite">
-            <li class="rules-loading">Loading rules…</li>
-          </ul>
+          <!-- Filled from /api/rules: section headings, paragraphs and
+               bulleted rules (see renderRules in app.js). -->
+          <div id="rulesList" class="rules-body" aria-live="polite">
+            <p class="rules-loading">Loading rules…</p>
+          </div>
+          <p class="rules-source">From the UAA's official <a href="https://floridagators.com/sports/2026/3/10/student-tickets-mens-basketball" target="_blank" rel="noopener noreferrer">men's basketball student ticket page<span class="sr-only"> (opens in a new tab)</span></a>.</p>
         </div>
       </div>
     </section>

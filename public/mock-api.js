@@ -14,15 +14,16 @@
  *     show in other tabs of the same browser but not on other devices.
  *   - The admin "login" is a demo password checked in the browser
  *     (rowdydemo). There's no real security here, and nothing to protect.
- *   - The Google Sheet is simulated. The demo-only panel at the bottom of the
- *     dashboard (demo-sheet.js) sets how many students are on it, and can
- *     also add a random group of 1–4 every 20 seconds (see "Simulated
- *     Google Sheet" below). Its routes live under /api/demo/.
  *   - GET /api/line always returns the detailed admin view. The public page
  *     ignores the extra fields.
  *
  * Keep this in sync with the real server's lib/line-store.js and
  * lib/admin-router.js when features change there.
+ *
+ * Dec 2026: the line count is no longer read from a Google Sheet (future
+ * officers may not use one). Officers type in two numbers instead: how many
+ * people have been banded, and how many they counted after the last banded
+ * person. This demo is ahead of the real site until those changes are ported.
  */
 (function () {
   'use strict';
@@ -32,11 +33,11 @@
   // =====================================================================
 
   const STORAGE = {
-    line: 'rr_demo_line_v2', // v2: line + stadium modes (v1 had a single `count`)
+    line: 'rr_demo_line_v3', // v3: banded + counted-after counts (v2 had sheet base + extra)
     admin: 'rr_demo_admin_v1',
-    rules: 'rr_demo_rules_v1',
-    sheet: 'rr_demo_sheet_v1', // the simulated Google Sheet (see below)
+    rules: 'rr_demo_rules_v2', // v2: typed items (heading / text / rule); v1 was plain strings
     announcement: 'rr_demo_announcement_v1',
+    info: 'rr_demo_info_v1', // "Information to Know" message
     links: 'rr_demo_links_v1',
     subtext: 'rr_demo_subtext_v1',
   };
@@ -63,22 +64,51 @@
   // Rules (mirrors lib/rules-store.js)
   // =====================================================================
 
-  const MAX_RULES = 30;
-  const MAX_RULE_LENGTH = 500;
+  // The rules page is a list of items, each one of:
+  //   heading  a section title ("Rules and Regulations")
+  //   text     a plain paragraph
+  //   rule     a bulleted rule; a short "Label:" at its start shows in bold
+  // The defaults are the UAA's official Rowdy Rally rules for men's
+  // basketball (Mar 2026), split into shorter bullets so they read well on
+  // a phone, with seating and guest passes as a short last section.
+  const MAX_RULES = 60;
+  const MAX_RULE_LENGTH = 1200;
+  const RULE_TYPES = ['heading', 'text', 'rule'];
   const DEFAULT_RULES = Object.freeze([
-    'Line begins at Gate 3. Student tickets/bands are not accepted at any other gates.',
-    'Limit of 2 bands per person. 500–700 bands are distributed on a game-by-game basis. Bands guarantee entry, but not lower bowl seating.',
-    'Half of your party must remain in line at all times. Failure to do so during line checks may result in being removed from the line.',
-    'Bands are numbered, and entry is granted in numerical order.',
-    'Reselling of bands is strictly prohibited.',
-    'All camping equipment (chairs, tables, TVs, backpacks) must be removed from the line 2 hours before gates open.',
-    'Line checks will be administered in a timely manner. Final line checks will take place 1 hour before doors open.',
-    'Your whole group must be present for the final line check. Failure to do so will result in your group losing its spot in line.',
+    { type: 'heading', text: 'Rowdy Rally Information' },
+    { type: 'text', text: 'Students will begin lining up at Gate 3 of Tower Hill Arena at the Stephen C. O’Connell Center, with priority given on a first-come, first-served basis. Students will check in with their group at the doors of Gate 3 upon arrival. Official lower-bowl wristbands will be handed out upon entry to the game when gates open, after security, student ticket and student ID checks. Rowdy Rally will begin at a time set in advance by the UAA that will be no longer than 24 hours prior to tip off at Gate 3 in groups of up to 10.' },
+    { type: 'heading', text: 'Rules and Regulations' },
+    { type: 'rule', text: 'Check-in and start time: Line queuing for each game will begin at a time set in advance by the UAA that will be no longer than 24 hours prior to tip off. Students must first check in with the Rowdy Reptiles Executive Board member(s) for line management once queuing begins. Students may not line up before the designated start time. If an event takes place inside Tower Hill Arena at the Stephen C. O’Connell Center the night before the basketball game after Rowdy Rally has begun, students in line must attend that event in order to retain their spot in line.' },
+    { type: 'rule', text: 'Arrival order: Only active students at Florida are allowed to participate and must have a valid student ID on site at all times. Students will be assigned by their number in their party, with a maximum number of 10. All members of their party must be present at check in to receive their spot in line.' },
+    { type: 'rule', text: 'Event attendance: Students in line must attend any event inside Tower Hill Arena at the Stephen C. O’Connell Center occurring within 24 hours before basketball tip off to retain their spot in line. Required event attendance will not count as an absence from the line during a possible check(s).' },
+    { type: 'rule', text: 'Line checks: Random, unannounced line checks will continue until gates open. At least 50% of each registered party must be present in its assigned area during the random line check. A party below this threshold will be notified by a Rowdy Reptiles Executive Board member(s) that they have ten (10) minutes to bring enough members back to meet the requirement. If the party does not meet the requirement within ten (10) minutes, it forfeits its spot and may rejoin at the end of the line. The Rowdy Reptiles Executive Board will maintain a virtual list and provide supervisor review for counting disputes.' },
+    { type: 'rule', text: 'Wristbands and entry: All party members seeking lower-level access must return by the published final assembly time. The Rowdy Reptiles Executive Board will confirm all members of the party are physically present in the verified line, in party order, until all parties are accounted for. No proxy pickup is permitted. Gate 3 opens 90 minutes before tip off; remaining students follow the established upper-level process. Official game wristbands will be issued at Gate 3 after security, student ticket and student ID checks.' },
+    { type: 'heading', text: 'Location and Weather' },
+    { type: 'rule', text: 'Gate 3: Gate 3 is the primary queue and final entry point. Students must keep all building entrances, exits, sidewalks, accessible routes, fire lanes and emergency access routes clear at all times.' },
+    { type: 'rule', text: 'Belongings: Chairs, personal belongings and other items must remain within the designated lining area and may not block pedestrian traffic or access to Tower Hill Arena at the Stephen C. O’Connell Center. Students must follow staff instructions to move or remove any item that creates an obstruction.' },
+    { type: 'rule', text: 'Weather: The O’Connell Center, along with the University Athletic Association (UAA) and University of Florida officials, will monitor inclement weather conditions. The UAA has the authority to suspend Rowdy Rally at any point deemed necessary and resume the queuing process at a later time.' },
+    { type: 'rule', text: 'Weather guidelines: temperatures at or below 32°F; rain, snow or ice conditions; sustained winds higher than 20 mph; lightning within an eight-mile radius; severe weather warnings; university closure.' },
+    { type: 'rule', text: 'If Rowdy Rally is suspended: Wristband distribution will cease and continue when safe, as long as all of the wristbands have not been distributed. Students who wish to join the line during the suspended period only may do so by using the online system; however, the online system does not guarantee a wristband nor a designated spot in line.' },
+    { type: 'rule', text: 'When Rowdy Rally resumes: Students will have one hour to return to the line to reclaim their spot. Failure to do so will result in losing their place in line. Please keep your wristband secured, as it will be required to rejoin the line when the event resumes. Updates will be shared through official UAA and Rowdy Reptiles communication channels.' },
+    { type: 'heading', text: 'Items and Site Management' },
+    { type: 'rule', text: 'Rowdy Rally hours: For approved games, lining up is permitted up to 24 hours prior to tip off, and only in designated areas assigned by staff. Students will receive a one-hour grace period to put away their chairs and personal belongings without losing their spot in line. Tents and other structures may not be set up or used. A designated UAA staff member will be onsite to assist the Rowdy Reptiles Executive Board at the start of the process until the line is in orderly fashion, then a designated UAA staff member will be on call for the remainder of Rowdy Rally.' },
+    { type: 'rule', text: 'Prohibited items: Structures including tents, canopies, tarps or tables; generators, heaters, grills or other cooking equipment; open flames of any kind; alcohol, tobacco, vaping products, illegal drugs, weapons and prop weapons; use of university electrical outlets; glass bottles and containers; unmanned aircraft systems (drones); animals except for service animals as defined by the Americans with Disabilities Act, which must remain with their handler at all times; amplified sound, except for personal speakers played at a low, conversational volume that does not disturb others or surrounding activities; littering; blocking ingress/egress; laser pointers, air horns, megaphones and noisemakers; attaching, hanging, or securing items to trees, light poles, barriers, handrails, or other university property. No items can be left unattended or used to hold a place in line. Students are responsible for their belongings and trash. Staff may require students to move or remove items that interfere with safety or operations.' },
+    { type: 'heading', text: 'Seating and Guest Passes' },
+    { type: 'rule', text: 'Seating: Entry is first come, first served, and a student pass does not guarantee entry. Lower-level seating (Sections 09, 11, 13, 15) is by wristband; additional seating is available in the 200-level student sections.' },
+    { type: 'rule', text: 'Guest passes: Available only on game day at the ticket window inside Gate 3. Limit of 2 guest tickets per student. Limited quantity, first come, first served. Not available if the game is sold out before gates open.' },
   ]);
+
+  /** One rule item, tidied; a plain string (the old format) becomes a rule. */
+  function normalizeRule(item) {
+    if (typeof item === 'string') return { type: 'rule', text: item };
+    if (!item || typeof item !== 'object') return null;
+    return { type: RULE_TYPES.includes(item.type) ? item.type : 'rule', text: typeof item.text === 'string' ? item.text : '' };
+  }
 
   function readRules() {
     const saved = readJson(STORAGE.rules, null);
-    return Array.isArray(saved) && saved.length ? saved : [...DEFAULT_RULES];
+    const rules = Array.isArray(saved) ? saved.map(normalizeRule).filter((r) => r && r.text) : [];
+    return rules.length ? rules : DEFAULT_RULES.map((r) => ({ ...r }));
   }
 
   // =====================================================================
@@ -87,11 +117,34 @@
   // One message at a time, or none. postedAt is when it first went up;
   // updatedAt changes on every edit, so the page can say "Updated 10:45 PM".
 
+  // "Information to Know" works the same way: one calmer, blue message for
+  // everyday details ("Banding begins at 6 AM", "Final line check is at
+  // 9:30 PM"), shown under the urgent one.
+
   const MAX_ANNOUNCEMENT_LENGTH = 500;
 
-  function readAnnouncement() {
-    const saved = readJson(STORAGE.announcement, null);
+  /** The posted message saved under `key`, or null. */
+  function readMessage(key) {
+    const saved = readJson(key, null);
     return saved && typeof saved.message === 'string' && saved.message ? saved : null;
+  }
+
+  function readAnnouncement() { return readMessage(STORAGE.announcement); }
+  function readInfo() { return readMessage(STORAGE.info); }
+
+  /** Posts or replaces a message; postedAt is kept when replacing. */
+  function postMessage(key, raw) {
+    const message = cleanMessage(raw);
+    if (!message) throw new ApiError('Type a message first.');
+    if (message.length > MAX_ANNOUNCEMENT_LENGTH) throw new ApiError(`Keep the message under ${MAX_ANNOUNCEMENT_LENGTH} characters.`);
+    const now = new Date().toISOString();
+    const current = readMessage(key);
+    return writeJson(key, { message, postedAt: current ? current.postedAt : now, updatedAt: now });
+  }
+
+  function removeMessage(key) {
+    try { localStorage.removeItem(key); } catch { /* ignore */ }
+    return null;
   }
 
   // Mirrors lib/text.js: control, zero-width and direction-override
@@ -115,7 +168,7 @@
   // =====================================================================
 
   const MAX_SUBTEXT_LENGTH = 300;
-  const DEFAULT_SUBTEXT = 'Only 500 wristbands are given out, even though the lower bowl seats 700 students — get here early to make sure you get one.';
+  const DEFAULT_SUBTEXT = 'The number of wristbands handed out changes from game to game. A wristband does not guarantee you a spot in the lower bowl, and not having one does not mean you won\'t get into the lower bowl.';
 
   /** The saved note, or the default. '' is a real value: it hides the note. */
   function readSubtext() {
@@ -160,7 +213,7 @@
   // Line (mirrors lib/line-store.js)
   // =====================================================================
 
-  const LIMITS = { MAX_EXTRA: 2000, MAX_DELTA: 500, MAX_ADMITTED: 100000, MAX_LABEL_LENGTH: 80 };
+  const LIMITS = { MAX_COUNT: 10000, MAX_ADMITTED: 100000, MAX_LABEL_LENGTH: 80 };
   const MODES = ['line', 'admitted'];
 
   /** An error the server would answer with this status and message. */
@@ -180,7 +233,12 @@
     return Math.trunc(n);
   }
 
-  function parseExtra(raw) { return clamp(parseWholeNumber(raw), -LIMITS.MAX_EXTRA, LIMITS.MAX_EXTRA); }
+  /** A typed head count (banded, or counted after the last band): 0 or more. */
+  function parseCount(raw, what) {
+    const n = parseWholeNumber(raw);
+    if (n < 0) throw new ApiError(`The ${what} count can't be negative.`);
+    return Math.min(n, LIMITS.MAX_COUNT);
+  }
 
   function parseAdmitted(raw) {
     const n = parseWholeNumber(raw);
@@ -196,7 +254,8 @@
       mode: MODES.includes(saved.mode) ? saved.mode : 'line',
       label: typeof saved.label === 'string' ? saved.label : '',
       bandsOut: saved.bandsOut === true,
-      extra: Number.isFinite(saved.extra) ? saved.extra : 0,
+      banded: Number.isFinite(saved.banded) ? saved.banded : 0,
+      afterBand: Number.isFinite(saved.afterBand) ? saved.afterBand : 0,
       admitted: Number.isFinite(saved.admitted) ? saved.admitted : 0,
       capacityReached: saved.capacityReached === true,
       updatedAt: typeof saved.updatedAt === 'string' ? saved.updatedAt : new Date().toISOString(),
@@ -215,103 +274,30 @@
   }
 
   // =====================================================================
-  // Simulated Google Sheet (demo only)
-  // =====================================================================
-  // The real server reads Count!B2 from the club's sheet every 5 seconds.
-  // Here the sheet is a number the demo controls (the "Simulated Google
-  // Sheet" panel at the bottom of the dashboard, demo-sheet.js):
-  //   - `base`: students on the sheet, as last set (or as of the last pause);
-  //   - `auto`: whether a random group of 1–4 also "joins" every
-  //     GROUP_EVERY_MS while a line is live;
-  //   - `since`: when that automatic growth (re)started, or null if paused.
-  // The total is worked out from these and the clock, so it's the same in
-  // every tab and survives reloads. Starting a line resets it to 0, like the
-  // real sheet's "Start a new game" menu.
-
-  const GROUP_EVERY_MS = 20000;
-  const MAX_GROUPS = 150;
-  const MAX_SIM_STUDENTS = 5000;
-
-  function readSim() {
-    const saved = readJson(STORAGE.sheet, {});
-    return {
-      base: Number.isFinite(saved.base) ? clamp(Math.trunc(saved.base), 0, MAX_SIM_STUDENTS) : 0,
-      auto: saved.auto !== false, // on by default
-      since: typeof saved.since === 'string' ? saved.since : null,
-      setAt: typeof saved.setAt === 'string' ? saved.setAt : null,
-    };
-  }
-
-  function saveSim(changes) {
-    return writeJson(STORAGE.sheet, { ...readSim(), ...changes });
-  }
-
-  /** A repeatable group size of 1–4 for the i-th group. */
-  function groupSize(i) {
-    // Small integer hash (murmur-style mixing) so sizes look random but
-    // come out the same on every reload and in every tab.
-    let h = Math.imul(i + 1, 0x9e3779b1);
-    h ^= h >>> 15;
-    h = Math.imul(h, 0x85ebca6b);
-    h ^= h >>> 13;
-    return 1 + ((h >>> 0) % 4);
-  }
-
-  /** The simulated sheet's current number, and when it last changed. */
-  function simTotal(sim) {
-    let value = sim.base;
-    let changedAt = sim.setAt;
-    if (sim.auto && sim.since) {
-      const since = Date.parse(sim.since);
-      const groups = clamp(Math.floor((Date.now() - since) / GROUP_EVERY_MS), 0, MAX_GROUPS);
-      for (let i = 0; i < groups; i++) value += groupSize(i);
-      if (groups) changedAt = new Date(since + groups * GROUP_EVERY_MS).toISOString();
-    }
-    return { value: Math.min(value, MAX_SIM_STUDENTS), changedAt };
-  }
-
-  /** Same shape as the real server's sheet snapshot (see sheet-poller.js). */
-  function simulatedSheet() {
-    const { value, changedAt } = simTotal(readSim());
-    return { configured: true, value, readAt: new Date().toISOString(), changedAt, error: null };
-  }
-
-  /** Freezes automatic growth at the current total (keeps the auto setting). */
-  function pauseSim() {
-    const sim = readSim();
-    saveSim({ base: simTotal(sim).value, since: null });
-  }
-
-  function simView() {
-    const sim = readSim();
-    return { active: readLine().active, value: simTotal(sim).value, auto: sim.auto, groupEverySeconds: GROUP_EVERY_MS / 1000 };
-  }
-
-  // =====================================================================
   // Views (mirror toPublicView / toAdminView)
   // =====================================================================
 
-  function publicView(line, sheet) {
+  function publicView(line) {
     if (!line.active) {
-      return { active: false, mode: 'line', count: 0, label: '', bandsOut: false, capacityReached: false, updatedAt: null };
+      return { active: false, mode: 'line', count: 0, banded: 0, afterBand: 0, label: '', bandsOut: false, capacityReached: false, updatedAt: null };
     }
-    const shared = { active: true, mode: line.mode, label: line.label, bandsOut: line.bandsOut, capacityReached: line.capacityReached };
-    if (line.mode === 'admitted') return { ...shared, count: line.admitted, updatedAt: line.updatedAt };
-    const updatedAt = sheet.changedAt && sheet.changedAt > line.updatedAt ? sheet.changedAt : line.updatedAt;
-    return { ...shared, count: Math.max(0, (sheet.value ?? 0) + line.extra), updatedAt };
+    const shared = { active: true, mode: line.mode, label: line.label, bandsOut: line.bandsOut, capacityReached: line.capacityReached, updatedAt: line.updatedAt };
+    if (line.mode === 'admitted') return { ...shared, count: line.admitted, banded: 0, afterBand: 0 };
+    // The line count is the two numbers officers typed in, added together.
+    return { ...shared, count: line.banded + line.afterBand, banded: line.banded, afterBand: line.afterBand };
   }
 
   function adminView() {
     const line = readLine();
-    const sheet = simulatedSheet();
     return {
-      ...publicView(line, sheet),
-      base: sheet.value ?? 0,
-      extra: line.extra,
+      ...publicView(line),
+      // Kept even in stadium mode, so switching back shows the last numbers.
+      lineBanded: line.banded,
+      lineAfterBand: line.afterBand,
       admitted: line.admitted,
-      sheet: { configured: true, ok: true, error: null, readAt: sheet.readAt },
-      // Sent with every line response so pages get it without a second poll.
+      // Sent with every line response so pages get them without a second poll.
       announcement: readAnnouncement(),
+      info: readInfo(),
     };
   }
 
@@ -353,31 +339,20 @@
     // Line
     'POST line/start': admin((body) => {
       if (readLine().active) throw new ApiError('A line is already live. End it before starting a new one.');
-      const extra = body.extra === undefined || body.extra === '' ? 0 : parseExtra(body.extra);
       saveLine({
-        active: true, mode: 'line', label: cleanText(body.label, LIMITS.MAX_LABEL_LENGTH), extra,
-        bandsOut: false, admitted: 0, capacityReached: false,
+        active: true, mode: 'line', label: cleanText(body.label, LIMITS.MAX_LABEL_LENGTH),
+        banded: 0, afterBand: 0, bandsOut: false, admitted: 0, capacityReached: false,
       });
-      // A new game starts the simulated sheet from 0 (the real sheet's
-      // "Start a new game" menu does the same).
-      const now = new Date().toISOString();
-      saveSim({ base: 0, setAt: now, since: readSim().auto ? now : null });
       return adminView();
     }),
     'POST line/stop': admin(() => {
-      if (readLine().active) { saveLine({ active: false }); pauseSim(); }
+      if (readLine().active) saveLine({ active: false });
       return adminView();
     }),
     'POST line/no-more-bands': admin(() => { requireMode(readLine(), 'line'); saveLine({ bandsOut: true }); return adminView(); }),
     'DELETE line/no-more-bands': admin(() => { requireMode(readLine(), 'line'); saveLine({ bandsOut: false }); return adminView(); }),
-    'PATCH line/extra': admin((body) => {
-      const line = readLine();
-      requireMode(line, 'line');
-      const step = clamp(Math.trunc(Number(body.delta) || 0), -LIMITS.MAX_DELTA, LIMITS.MAX_DELTA);
-      saveLine({ extra: clamp(line.extra + step, -LIMITS.MAX_EXTRA, LIMITS.MAX_EXTRA) });
-      return adminView();
-    }),
-    'PUT line/extra': admin((body) => { requireMode(readLine(), 'line'); saveLine({ extra: parseExtra(body.extra) }); return adminView(); }),
+    'PUT line/banded': admin((body) => { requireMode(readLine(), 'line'); saveLine({ banded: parseCount(body.banded, 'banded') }); return adminView(); }),
+    'PUT line/after-band': admin((body) => { requireMode(readLine(), 'line'); saveLine({ afterBand: parseCount(body.afterBand, 'counted-after') }); return adminView(); }),
     'POST line/mode': admin((body) => {
       const line = readLine();
       if (!line.active) throw new ApiError('Start a line first.');
@@ -389,37 +364,13 @@
     'POST line/capacity-reached': admin(() => { requireMode(readLine(), 'admitted'); saveLine({ capacityReached: true }); return adminView(); }),
     'DELETE line/capacity-reached': admin(() => { requireMode(readLine(), 'admitted'); saveLine({ capacityReached: false }); return adminView(); }),
 
-    // Demo only: the "Simulated Google Sheet" panel (demo-sheet.js).
-    'GET demo/sheet': admin(() => simView()),
-    'PUT demo/sheet': admin((body) => {
-      if (!readLine().active) throw new ApiError('Start a line first.');
-      const value = parseWholeNumber(body.value);
-      if (value < 0) throw new ApiError('The number of students can\'t be negative.');
-      const now = new Date().toISOString();
-      const sim = readSim();
-      saveSim({ base: Math.min(value, MAX_SIM_STUDENTS), setAt: now, since: sim.auto ? now : null });
-      return simView();
-    }),
-    'PUT demo/sheet/auto': admin((body) => {
-      if (typeof body.auto !== 'boolean') throw new ApiError('Expected true or false.');
-      pauseSim(); // lock in the total so far, then resume from it if turned on
-      saveSim({ auto: body.auto, since: body.auto && readLine().active ? new Date().toISOString() : null });
-      return simView();
-    }),
-
     // Urgent announcement
-    'PUT announcement': admin((body) => {
-      const message = cleanMessage(body.message);
-      if (!message) throw new ApiError('Type a message first.');
-      if (message.length > MAX_ANNOUNCEMENT_LENGTH) throw new ApiError(`Keep the message under ${MAX_ANNOUNCEMENT_LENGTH} characters.`);
-      const now = new Date().toISOString();
-      const current = readAnnouncement();
-      return { announcement: writeJson(STORAGE.announcement, { message, postedAt: current ? current.postedAt : now, updatedAt: now }) };
-    }),
-    'DELETE announcement': admin(() => {
-      try { localStorage.removeItem(STORAGE.announcement); } catch { /* ignore */ }
-      return { announcement: null };
-    }),
+    'PUT announcement': admin((body) => ({ announcement: postMessage(STORAGE.announcement, body.message) })),
+    'DELETE announcement': admin(() => ({ announcement: removeMessage(STORAGE.announcement) })),
+
+    // Information to Know
+    'PUT info': admin((body) => ({ info: postMessage(STORAGE.info, body.message) })),
+    'DELETE info': admin(() => ({ info: removeMessage(STORAGE.info) })),
 
     // Line counter subtext
     'PUT subtext': admin((body) => {
@@ -438,9 +389,11 @@
     // Rules
     'PUT rules': admin((body) => {
       if (!Array.isArray(body.rules)) throw new ApiError('A list of rules is required.');
-      const rules = body.rules.map((r) => cleanText(r, MAX_RULE_LENGTH)).filter(Boolean);
-      if (!rules.length) throw new ApiError('Add at least one rule before saving.');
-      if (rules.length > MAX_RULES) throw new ApiError(`There can be at most ${MAX_RULES} rules.`);
+      const rules = body.rules.map(normalizeRule).filter(Boolean)
+        .map((r) => ({ type: r.type, text: cleanText(r.text, MAX_RULE_LENGTH) }))
+        .filter((r) => r.text);
+      if (!rules.some((r) => r.type === 'rule')) throw new ApiError('Add at least one rule before saving.');
+      if (rules.length > MAX_RULES) throw new ApiError(`There can be at most ${MAX_RULES} items.`);
       writeJson(STORAGE.rules, rules);
       return { rules };
     }),

@@ -372,6 +372,22 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
   white-space: pre-line; /* keeps the officer's line breaks */
   overflow-wrap: anywhere;
 }
+/* "Information to Know": same card, in navy with an "i" badge, so it reads
+   as useful info rather than an alert. Sits right under the urgent notice
+   when both are up. */
+.notice-section + .notice-section:not(.hidden) { padding-top: 12px; }
+.info-card {
+  border-color: var(--navy);
+  box-shadow: 0 10px 30px -14px rgba(30, 64, 196, 0.45);
+}
+.info-card .notice-head { background: var(--navy); }
+.info-card .notice-title::before {
+  content: 'i';
+  color: var(--navy);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 700;
+}
 
 /* ---------- Stay Connected (GroupMe / Instagram) ----------
    Two cards side by side (GroupMe left, Instagram right) between the line
@@ -455,14 +471,39 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
   margin: 0 auto;
   text-align: left;
 }
+/* The rules are sections: an Anton heading, then an optional paragraph
+   and a bulleted list. A short "Label:" at the start of a rule is bold. */
+.rules-body > * + * { margin-top: 14px; }
+.rules-body > .rules-heading:not(:first-child) {
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+.rules-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  color: var(--navy);
+}
+.rules-text { margin: 0; color: var(--text); line-height: 1.6; }
 .rules-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
+.rules-list strong { color: var(--navy-deep); }
+.rules-source {
+  margin: 28px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.rules-source a { color: var(--navy); text-decoration: underline; text-underline-offset: 2px; }
 .rules-list li {
   position: relative;
   padding-left: 26px;
@@ -479,9 +520,8 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
   background: var(--orange);
   border-radius: 50%;
 }
-/* Placeholder/error line while the rules load — no bullet, muted. */
-.rules-list li.rules-loading { padding-left: 0; color: var(--text-muted); }
-.rules-list li.rules-loading::before { display: none; }
+/* Placeholder/error line while the rules load. */
+.rules-loading { margin: 0; color: var(--text-muted); }
 
 /* ---------- Line counter: live scoreboard panel ---------- */
 .scoreboard {
@@ -571,6 +611,42 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
   margin: 6px 0 0;
 }
 .scoreboard .band-notice { margin-top: 2px; }
+
+/* "120 banded · 45 counted after the last band", under "in line". */
+.line-breakdown {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 6px 0 0;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+}
+.line-breakdown strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.15rem;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  margin-right: 2px;
+}
+
+/* The count is only an estimate: a light amber box under the scoreboard so
+   students notice it without it shouting. */
+.line-estimate {
+  max-width: 480px;
+  margin: 10px auto 0;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background: #fff4dc;
+  border: 1px solid #f2d39a;
+  color: #6b3a05;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
 
 /* "Capacity reached: no more seats". Only shown on the stadium count. */
 .capacity-notice {
