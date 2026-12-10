@@ -893,7 +893,19 @@
     refreshRuleEditor();
     $('#adminMain').classList.add('hidden');
     $('#rulesEditor').classList.remove('hidden');
+    // Sized only once visible: a hidden box has no height to measure.
+    $all('#rulesEditorList textarea').forEach(fitToText);
     window.scrollTo(0, 0);
+  }
+
+  /**
+   * Grows (or shrinks) a rules box to show all of its text, so long rules
+   * and headings are never cut off or hidden behind a scrollbar.
+   * @param {HTMLTextAreaElement} textarea
+   */
+  function fitToText(textarea) {
+    textarea.style.height = 'auto';
+    textarea.style.height = `${textarea.scrollHeight + 4}px`; // + border
   }
 
   function closeRulesEditor() {
@@ -923,8 +935,14 @@
 
   $('#rulesEditorList').addEventListener('change', (e) => {
     if (!e.target.matches('.rule-type')) return;
-    e.target.closest('.rule-edit-item').querySelector('textarea').rows = e.target.value === 'heading' ? 1 : 3;
+    const textarea = e.target.closest('.rule-edit-item').querySelector('textarea');
+    textarea.rows = e.target.value === 'heading' ? 1 : 3;
     refreshRuleEditor();
+    fitToText(textarea);
+  });
+
+  $('#rulesEditorList').addEventListener('input', (e) => {
+    if (e.target.matches('textarea')) fitToText(e.target);
   });
 
   function addRuleItem(type) {
