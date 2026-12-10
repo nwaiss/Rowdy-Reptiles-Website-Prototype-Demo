@@ -70,7 +70,7 @@
   //   rule     a bulleted rule; a short "Label:" at its start shows in bold
   // The defaults are the UAA's official Rowdy Rally rules for men's
   // basketball (Mar 2026), split into shorter bullets so they read well on
-  // a phone, with seating and guest passes as a short last section.
+  // a phone, with the arena's own seating and guest pass rules as a short last section.
   const MAX_RULES = 60;
   const MAX_RULE_LENGTH = 1200;
   const RULE_TYPES = ['heading', 'text', 'rule'];
@@ -93,8 +93,9 @@
     { type: 'heading', text: 'Items and Site Management' },
     { type: 'rule', text: 'Rowdy Rally hours: For approved games, lining up is permitted up to 24 hours prior to tip off, and only in designated areas assigned by staff. Students will receive a one-hour grace period to put away their chairs and personal belongings without losing their spot in line. Tents and other structures may not be set up or used. A designated UAA staff member will be onsite to assist the Rowdy Reptiles Executive Board at the start of the process until the line is in orderly fashion, then a designated UAA staff member will be on call for the remainder of Rowdy Rally.' },
     { type: 'rule', text: 'Prohibited items: Structures including tents, canopies, tarps or tables; generators, heaters, grills or other cooking equipment; open flames of any kind; alcohol, tobacco, vaping products, illegal drugs, weapons and prop weapons; use of university electrical outlets; glass bottles and containers; unmanned aircraft systems (drones); animals except for service animals as defined by the Americans with Disabilities Act, which must remain with their handler at all times; amplified sound, except for personal speakers played at a low, conversational volume that does not disturb others or surrounding activities; littering; blocking ingress/egress; laser pointers, air horns, megaphones and noisemakers; attaching, hanging, or securing items to trees, light poles, barriers, handrails, or other university property. No items can be left unattended or used to hold a place in line. Students are responsible for their belongings and trash. Staff may require students to move or remove items that interfere with safety or operations.' },
-    { type: 'heading', text: 'Seating and Guest Passes' },
-    { type: 'rule', text: 'Seating: Entry is first come, first served, and a student pass does not guarantee entry. Lower-level seating (Sections 09, 11, 13, 15) is by wristband; additional seating is available in the 200-level student sections.' },
+    { type: 'heading', text: 'Rules for Tower Hill Arena at the Stephen C. O’Connell Center' },
+    { type: 'text', text: 'Once you’re inside the arena, seating is run by the O’Connell Center, not the Rowdy Reptiles. Its lower-level wristbands are separate from the Rowdy Reptiles wristbands that hold your spot in line outside.' },
+    { type: 'rule', text: 'Seating: Entry is first come, first served, and a student pass does not guarantee entry. The first 700 students receive a wristband for lower-level seating (Sections 09, 11, 13, 15). Additional seating is available in the 200-level student sections.' },
     { type: 'rule', text: 'Guest passes: Available only on game day at the ticket window inside Gate 3. Limit of 2 guest tickets per student. Limited quantity, first come, first served. Not available if the game is sold out before gates open.' },
   ]);
 
@@ -168,7 +169,7 @@
   // =====================================================================
 
   const MAX_SUBTEXT_LENGTH = 300;
-  const DEFAULT_SUBTEXT = 'The number of wristbands handed out changes from game to game. A wristband does not guarantee you a spot in the lower bowl, and not having one does not mean you won\'t get into the lower bowl.';
+  const DEFAULT_SUBTEXT = "Rowdy Reptiles wristbands hold your spot in line as long as you follow the line rules. They are separate from the O'Connell Center wristband given out inside, which decides lower bowl seating: ours doesn't guarantee the lower bowl, and not having one doesn't rule it out.";
 
   /** The saved note, or the default. '' is a real value: it hides the note. */
   function readSubtext() {

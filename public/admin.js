@@ -362,19 +362,19 @@
     if (state.line?.bandsOut) {
       const confirmed = await confirmUndo({
         title: 'Undo "No More Bands"?',
-        message: 'Students will stop seeing "Last band was given out". Only do this if it was marked by mistake.',
-        browserMessage: 'Are you sure? This removes "Last band was given out" from the public site.',
+        message: 'Students will stop seeing "All wristbands have been handed out". Do this if it was marked by mistake, or if extra bands came in and you are handing them out.',
+        browserMessage: 'Are you sure? This removes "All wristbands have been handed out" from the public site.',
       });
       if (confirmed) lineAction(button, 'api/line/no-more-bands', 'DELETE', {}, 'Undone: bands are available again.');
       return;
     }
     const confirmed = await confirmAction({
       title: 'No more bands?',
-      message: 'Everyone checking the line will see "Last band was given out". Only do this once the wristbands have actually run out.',
+      message: 'Everyone checking the line will see "All wristbands have been handed out". Only do this once every band has actually been handed out. If extra bands come in later, you can undo it.',
       confirmLabel: 'No More Bands',
       tone: 'warning',
     });
-    if (confirmed) lineAction(button, 'api/line/no-more-bands', 'POST', {}, 'Marked: last band given out.');
+    if (confirmed) lineAction(button, 'api/line/no-more-bands', 'POST', {}, 'Marked: all wristbands handed out.');
   });
 
   // ----- Stadium count (doors open) -----
