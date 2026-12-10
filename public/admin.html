@@ -72,7 +72,7 @@
             <!-- Line count mode: two typed numbers. The public count is
                  their sum, and both are shown under it. -->
             <div id="lineModeControls">
-              <form id="bandedSetForm" class="extra-set">
+              <form id="bandedSetForm" class="number-set">
                 <label for="bandedSetInput">People banded</label>
                 <p class="muted field-help">Everyone who has a wristband so far. Now: <strong id="bandedNow">0</strong></p>
                 <div class="input-row">
@@ -80,7 +80,7 @@
                   <button type="submit" class="btn adjust-btn">Set</button>
                 </div>
               </form>
-              <form id="afterBandSetForm" class="extra-set">
+              <form id="afterBandSetForm" class="number-set">
                 <label for="afterBandSetInput">Counted after the last banded person</label>
                 <p class="muted field-help">People you counted in line behind the last person with a band. Now: <strong id="afterBandNow">0</strong></p>
                 <div class="input-row">
@@ -92,7 +92,7 @@
 
             <!-- Stadium count mode. The number is typed in only (no +/−). -->
             <div id="admittedModeControls" class="hidden">
-              <form id="admittedSetForm" class="extra-set">
+              <form id="admittedSetForm" class="number-set">
                 <label for="admittedSetInput">Students admitted (total inside the stadium)</label>
                 <div class="input-row">
                   <input id="admittedSetInput" type="number" inputmode="numeric" min="0" step="1" placeholder="e.g. 412" required />

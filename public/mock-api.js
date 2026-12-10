@@ -20,10 +20,9 @@
  * Keep this in sync with the real server's lib/line-store.js and
  * lib/admin-router.js when features change there.
  *
- * Dec 2026: the line count is no longer read from a Google Sheet (future
- * officers may not use one). Officers type in two numbers instead: how many
- * people have been banded, and how many they counted after the last banded
- * person. This demo is ahead of the real site until those changes are ported.
+ * The line count is two numbers officers type in: how many people have been
+ * banded, and how many they counted after the last banded person. (Before
+ * Dec 2026 the real site read a Google Sheet; neither site does now.)
  */
 (function () {
   'use strict';
@@ -33,7 +32,7 @@
   // =====================================================================
 
   const STORAGE = {
-    line: 'rr_demo_line_v3', // v3: banded + counted-after counts (v2 had sheet base + extra)
+    line: 'rr_demo_line_v3', // v3: banded + counted-after counts
     admin: 'rr_demo_admin_v1',
     rules: 'rr_demo_rules_v2', // v2: typed items (heading / text / rule); v1 was plain strings
     announcement: 'rr_demo_announcement_v1',
@@ -415,7 +414,7 @@
 
     // Handle the request right away, then delay only the reply. A real server
     // applies requests in the order they arrive; delaying before handling
-    // would apply rapid +1 taps in a random order, so the dashboard briefly
+    // would apply rapid taps in a random order, so the dashboard briefly
     // showed a stale count.
     const response = handle(match[1], init);
     await delay(120 + Math.random() * 180); // feels like a real network round trip

@@ -44,9 +44,6 @@ opened straight from disk.
 Differences from the real site, on purpose:
 - The real site has no Admin link; its dashboard lives at a secret URL behind a
   hashed password.
-- This demo is ahead of the real site right now: the typed banded / counted
-  line count, Information to Know, and the sectioned rules haven't been
-  ported yet. (The real site still reads its count from a Google Sheet.)
 - The real site keeps state on its server, so every visitor sees the same thing.
 
 ## Preview locally

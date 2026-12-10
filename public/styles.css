@@ -201,34 +201,12 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
 }
 .jumbotron-inner { position: relative; z-index: 1; max-width: 1200px; width: 100%; }
 
-/* Angled tag banner, like the schedule callouts on the club's posters.
-   Currently unused — its markup is commented out in index.html so the logo
-   can be bigger. Kept so the design can be restored by uncommenting it. */
-.kicker {
-  display: inline-block;
-  background: var(--orange);
-  transform: skewX(-10deg);
-  padding: 5px 14px;
-  margin: 0 0 clamp(8px, calc(2svh / var(--zoom-factor)), 16px);
-  box-shadow: 0 3px 0 var(--orange-dark);
-}
-.kicker span {
-  display: inline-block;
-  transform: skewX(10deg);
-  font-family: var(--font-display);
-  color: var(--navy-deep);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: 1.05rem;
-}
 /* Hero heading: the club logo on the left and "LINE MANAGER" on the
    right, side by side and centered as a pair. Both are sized off one
    variable, --mark-h: the logo is that tall, and the two-line title is set
    so its two lines add up to about the same height, so they read as one
-   matched lockup. --mark-h fills the space the (now commented-out) kicker
-   tag used to take, and shrinks on short screens so the hero still fits
-   its half. If the kicker comes back, drop it to 18svh / 6.5rem (mobile:
-   see the 600px media query). */
+   matched lockup. --mark-h shrinks on short screens so the hero still
+   fits its half (mobile: see the 600px media query). */
 .hero-heading {
   /* 20vw: the lockup is about 4x --mark-h wide, so this keeps "STUDENT
      LINE" inside tablet and narrow-window widths. */
@@ -599,9 +577,9 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
   text-align: center;
 }
 
-/* "Last band was given out" — a milestone notice (undoable from the dashboard), separate from the
-   headcount itself. Amber so it reads as caution, not the danger-red of
-   ending the line entirely. */
+/* "All wristbands have been handed out": a milestone notice (undoable from
+   the dashboard when extra bands come in), separate from the headcount.
+   Amber so it reads as caution, not the danger-red of ending the line. */
 .band-notice {
   color: var(--amber, #ffb020);
   font-weight: 700;

@@ -12,8 +12,8 @@
     1. Page shell and back link
     2. Buttons
     3. Forms
-    4. Dashboard card and Google Sheet status
-    5. Line control (start card, live count, adjust controls, end actions)
+    4. Dashboard card
+    5. Line control (start card, live count, number entry, end actions)
     6. Line rules entry and editor
     7. Confirm dialog
     8. Toasts
@@ -63,11 +63,10 @@
 .btn-accent:hover { background: var(--amber); }
 .btn-accent:active { box-shadow: 0 2px 0 var(--orange-dark); }
 
-/* Everyday controls (+1/−1, Set, Log out, Cancel). */
+/* Everyday controls (Set, Log out, Cancel, Undo). */
 .adjust-btn { background: var(--navy); color: #fff; box-shadow: 0 4px 0 var(--navy-deep); font-family: inherit; text-transform: none; letter-spacing: normal; }
 .adjust-btn:hover { background: var(--navy-soft); }
 .adjust-btn:active { box-shadow: 0 2px 0 var(--navy-deep); }
-.adjust-btn-lg { font-size: 1.4rem; font-weight: 800; padding: 14px 28px; min-width: 84px; }
 
 /* Destructive: End This Line. */
 .btn-danger { background: #c62828; color: #fff; box-shadow: 0 4px 0 #8f1d1d; }
@@ -160,8 +159,8 @@
 }
 
 /* Officers type the two line numbers (banded, counted after the last band). */
-.extra-set { margin-bottom: 18px; }
-.extra-set label { display: block; font-weight: 600; color: var(--navy); margin-bottom: 8px; }
+.number-set { margin-bottom: 18px; }
+.number-set label { display: block; font-weight: 600; color: var(--navy); margin-bottom: 8px; }
 .input-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
 .input-row input {
   padding: 10px;
