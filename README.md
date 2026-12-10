@@ -22,19 +22,21 @@ opened straight from disk.
 - **Admin:** use the button in the footer (`admin.html`). The demo password is
   **`rowdydemo`**, also shown on the login form.
 - **Things to try:**
-  - start a line and type an extra count;
-  - use the **Simulated Google Sheet** panel at the bottom of the dashboard
-    (demo only) to set how many students are "on the sheet", and choose
-    whether a random group also joins every 20 seconds;
+  - start a line, then type how many people are banded and how many were
+    counted after the last banded person (the public count is the two
+    added together, shown with a note that it's an estimate);
   - press No More Bands;
   - switch to the stadium count (orange) and type the admitted total;
   - press Capacity Reached;
   - undo either flag (two confirmations);
   - post, edit and take down an urgent message (it shows in red under the
     title, with the time it was posted or updated);
+  - post an "Information to Know" message (blue, under the urgent one), for
+    things like when banding starts or the final line check time;
   - change the GroupMe and Instagram links, and the note under the line
     counter (each in its own editor, like the rules);
-  - edit the line rules.
+  - edit the line rules (headings, paragraphs and bulleted rules; the
+    defaults are the UAA's official Rowdy Rally rules).
 
   Open the public page in a second tab to see changes there. Both tabs
   share this browser's storage.
@@ -42,9 +44,9 @@ opened straight from disk.
 Differences from the real site, on purpose:
 - The real site has no Admin link; its dashboard lives at a secret URL behind a
   hashed password.
-- The real site reads the base count from the club's private Google Sheet. Here the
-  sheet is simulated, and the demo-only panel at the bottom of the dashboard
-  controls it.
+- This demo is ahead of the real site right now: the typed banded / counted
+  line count, Information to Know, and the sectioned rules haven't been
+  ported yet. (The real site still reads its count from a Google Sheet.)
 - The real site keeps state on its server, so every visitor sees the same thing.
 
 ## Preview locally
