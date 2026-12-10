@@ -26,11 +26,12 @@ opened straight from disk.
     counted after the last banded person (the public count is the two
     added together, shown with a note that it's an estimate);
   - press No More Bands;
-  - switch to the stadium count (orange) and type the admitted total;
+  - switch to the arena count (orange) and type the admitted total;
   - press Capacity Reached;
   - undo either flag (two confirmations);
   - post, edit and take down an urgent message (it shows in red under the
-    title, with the time it was posted or updated);
+    title, with the time it was posted or updated; ending the line takes it
+    and Information to Know down too);
   - post an "Information to Know" message (blue, under the urgent one), for
     things like when banding starts or the final line check time;
   - change the GroupMe and Instagram links, and the note under the line

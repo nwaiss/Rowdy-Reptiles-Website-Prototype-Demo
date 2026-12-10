@@ -237,12 +237,12 @@
     showIf('#lineStartCard', !line.active);
     showIf('#lineLiveControls', line.active);
 
-    // The live display mirrors the public scoreboard, orange in stadium mode.
+    // The live display mirrors the public scoreboard, orange in arena mode.
     $('#adminLiveDisplay').classList.toggle('admitted', admitted);
     $('#adminLineCount').textContent = line.active ? line.count : '—';
     $('#adminLineLabelDisplay').textContent = line.active ? line.label : '';
     if (admitted) {
-      $('#adminCountBreakdown').textContent = 'Students admitted into the stadium';
+      $('#adminCountBreakdown').textContent = 'Students admitted into the arena';
     } else {
       $('#adminCountBreakdown').textContent = line.active
         ? `${line.banded} banded + ${line.afterBand} counted after the last band`
@@ -260,7 +260,7 @@
     showIf('#capacityReachedBtn', admitted);
     setUndoableFlag('#noMoreBandsBtn', line.bandsOut, 'No More Bands', 'Undo No More Bands');
     setUndoableFlag('#capacityReachedBtn', line.capacityReached, 'Capacity Reached', 'Undo Capacity Reached');
-    $('#modeSwitchBtn').textContent = admitted ? 'Back to Line Count' : 'Switch to Stadium Count';
+    $('#modeSwitchBtn').textContent = admitted ? 'Back to Line Count' : 'Switch to Arena Count';
     // The posted messages come with every line response (one poll, not three).
     urgentBoard.render(line.announcement || null);
     infoBoard.render(line.info || null);
@@ -341,7 +341,7 @@
 
   /**
    * One of the two typed line numbers. Type it and press Set (or Enter).
-   * Like the stadium count, a number field needs no confirmation.
+   * Like the arena count, a number field needs no confirmation.
    */
   function countForm(formSel, inputSel, path, field, successMessage) {
     $(formSel).addEventListener('submit', async (e) => {
@@ -377,17 +377,17 @@
     if (confirmed) lineAction(button, 'api/line/no-more-bands', 'POST', {}, 'Marked: all wristbands handed out.');
   });
 
-  // ----- Stadium count (doors open) -----
+  // ----- Arena count (doors open) -----
 
-  // Switches the public counter between the line count and the stadium
+  // Switches the public counter between the line count and the arena
   // count. Both directions ask first: it changes what every student sees.
   $('#modeSwitchBtn').addEventListener('click', async (e) => {
     const button = e.currentTarget;
     const toAdmitted = state.line?.mode !== 'admitted';
     const confirmed = await confirmAction(toAdmitted
       ? {
-        title: 'Switch to the stadium count?',
-        message: 'The public counter will turn orange and show how many students have been admitted into the stadium, instead of how many are in line.\n\nYou\'ll type the admitted number in yourself.',
+        title: 'Switch to the arena count?',
+        message: 'The public counter will turn orange and show how many students have been admitted into the arena, instead of how many are in line.\n\nYou\'ll type the admitted number in yourself.',
         confirmLabel: 'Switch',
       }
       : {
@@ -397,7 +397,7 @@
       });
     if (!confirmed) return;
     lineAction(button, 'api/line/mode', 'POST', { mode: toAdmitted ? 'admitted' : 'line' },
-      toAdmitted ? 'Now showing the stadium count.' : 'Now showing the line count.');
+      toAdmitted ? 'Now showing the arena count.' : 'Now showing the line count.');
   });
 
   // The admitted count is typed in only (no +/− buttons), and needs no
@@ -424,7 +424,7 @@
     }
     const confirmed = await confirmAction({
       title: 'Capacity reached?',
-      message: 'Everyone checking the site will see that the stadium is full and there are no more seats. Only do this once seating has actually run out.',
+      message: 'Everyone checking the site will see that the arena is full and there are no more seats. Only do this once seating has actually run out.',
       confirmLabel: 'Capacity Reached',
       tone: 'warning',
     });
@@ -436,7 +436,7 @@
     const label = state.line?.label || 'this line';
     const confirmed = await confirmAction({
       title: `End ${label}?`,
-      message: 'Students will see the line as closed. This can\'t be undone.',
+      message: 'Students will see the line as closed, and any Urgent Message or Information to Know is taken down. This cannot be undone.',
       confirmLabel: 'End This Line',
       tone: 'danger',
     });

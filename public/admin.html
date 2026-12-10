@@ -57,7 +57,7 @@
           </div>
 
           <!-- A live line is in one of two modes (see lib/line-store.js):
-               line count (navy) or stadium count (orange, doors open).
+               line count (navy) or arena count (orange, doors open).
                admin.js shows the controls for the current mode. -->
           <div id="lineLiveControls" class="hidden">
             <div id="adminLiveDisplay" class="live-count-display">
@@ -90,10 +90,10 @@
               </form>
             </div>
 
-            <!-- Stadium count mode. The number is typed in only (no +/−). -->
+            <!-- Arena count mode. The number is typed in only (no +/−). -->
             <div id="admittedModeControls" class="hidden">
               <form id="admittedSetForm" class="number-set">
-                <label for="admittedSetInput">Students admitted (total inside the stadium)</label>
+                <label for="admittedSetInput">Students admitted (total inside the arena)</label>
                 <div class="input-row">
                   <input id="admittedSetInput" type="number" inputmode="numeric" min="0" step="1" placeholder="e.g. 412" required />
                   <button type="submit" class="btn adjust-btn">Set</button>
@@ -119,7 +119,7 @@
             <!-- Bottom of the line section, just above Line Rules: switches
                  what the public counter shows. Its label flips per mode. -->
             <div class="mode-switch">
-              <button type="button" id="modeSwitchBtn" class="btn btn-accent">Switch to Stadium Count</button>
+              <button type="button" id="modeSwitchBtn" class="btn btn-accent">Switch to Arena Count</button>
             </div>
           </div>
 

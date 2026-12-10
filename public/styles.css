@@ -49,7 +49,7 @@
   --navy-soft: #3f5fe0;
   --orange: #ef6a2c;
   --orange-dark: #cf5620;
-  /* The stadium-count scoreboard's colors (see .scoreboard.admitted). */
+  /* The arena-count scoreboard's colors (see .scoreboard.admitted). */
   --gator-orange: #fa4616;
   --gator-blue: #0021a5;
   --amber: #ffb020;
@@ -450,13 +450,40 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
   text-align: left;
 }
 /* The rules are sections: an Anton heading, then an optional paragraph
-   and a bulleted list. A short "Label:" at the start of a rule is bold. */
+   and a bulleted list. A short "Label:" at the start of a rule is bold.
+   Each section is a <details> that starts open; tapping its heading folds
+   it away (the chevron turns to show which way). */
 .rules-body > * + * { margin-top: 14px; }
-.rules-body > .rules-heading:not(:first-child) {
-  margin-top: 30px;
-  padding-top: 22px;
+.rules-section > * + * { margin-top: 14px; }
+.rules-body > .rules-section + .rules-section {
+  margin-top: 26px;
+  padding-top: 20px;
   border-top: 1px solid var(--border);
 }
+.rules-section > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--radius-sm);
+}
+.rules-section > summary::-webkit-details-marker { display: none; }
+/* A chevron drawn with borders: points down when open, right when folded. */
+.rules-section > summary::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border-right: 2.5px solid var(--navy);
+  border-bottom: 2.5px solid var(--navy);
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform 0.15s ease;
+}
+.rules-section:not([open]) > summary::after { transform: rotate(-45deg); }
+.rules-section > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 .rules-heading {
   margin: 0;
   font-family: var(--font-display);
@@ -626,7 +653,7 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
   line-height: 1.4;
 }
 
-/* "Capacity reached: no more seats". Only shown on the stadium count. */
+/* "Capacity reached: no more seats". Only shown on the arena count. */
 .capacity-notice {
   font-family: var(--font-display);
   text-transform: uppercase;
@@ -635,9 +662,9 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
   margin: 6px 0 0;
 }
 
-/* ---------- Stadium count (doors open) ----------
+/* ---------- Arena count (doors open) ----------
    Once doors open, officers switch the counter to count students admitted
-   into the stadium. The same box turns gator orange with gator-blue digits
+   into the arena. The same box turns gator orange with gator-blue digits
    so nobody mistakes it for the line count. The digits are large, so blue
    on orange clears the WCAG large-text contrast bar; the small text uses
    the darker --navy-deep, which clears the normal-text bar. */
@@ -731,5 +758,5 @@ h3 { font-size: 1.4rem; letter-spacing: 0.03em; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .line-badge.active::before, .line-count.flash { animation: none !important; transition: none !important; }
+  .line-badge.active::before, .line-count.flash, .rules-section > summary::after { animation: none !important; transition: none !important; }
 }

@@ -56,7 +56,7 @@
 
   /**
    * Wording for each mode. 'line': people waiting outside. 'admitted':
-   * doors are open and the count is students let into the stadium (the
+   * doors are open and the count is students let into the arena (the
    * scoreboard also turns orange via the .admitted class).
    */
   const MODE_TEXT = {
@@ -65,8 +65,8 @@
       note: 'Updates automatically while this page is open.',
     },
     admitted: {
-      caption: 'inside the stadium',
-      note: 'The counter above now shows how many students have been admitted into the stadium. Updates automatically while this page is open.',
+      caption: 'inside the arena',
+      note: 'The counter above now shows how many students have been admitted into the arena. Updates automatically while this page is open.',
     },
   };
 
@@ -127,7 +127,7 @@
     els.bandNotice.classList.toggle('hidden', !(line.active && !admitted && line.bandsOut));
     els.capacityNotice.classList.toggle('hidden', !(admitted && line.capacityReached));
     // Banded + counted after the last band, and the "only an estimate" note:
-    // line count only (the stadium count is a single official number).
+    // line count only (the arena count is a single official number).
     const counting = line.active && !admitted;
     els.breakdown.classList.toggle('hidden', !counting);
     els.estimate.classList.toggle('hidden', !counting);
@@ -255,27 +255,49 @@
   }
 
   /**
-   * Builds the rules: headings and paragraphs as they are, and each run of
-   * rules in a row as one bulleted list.
+   * A collapsible section for one heading: a <details> that starts open,
+   * with the heading inside its <summary> (tap it to fold the section away).
+   */
+  function sectionNode(heading) {
+    const details = document.createElement('details');
+    details.className = 'rules-section';
+    details.open = true;
+    const summary = document.createElement('summary');
+    summary.append(heading);
+    details.append(summary);
+    return details;
+  }
+
+  /**
+   * Builds the rules. Each heading starts a collapsible section (open by
+   * default) holding everything up to the next heading; each run of rules
+   * in a row becomes one bulleted list. Anything before the first heading
+   * is shown as is.
    */
   function renderRules(rules) {
-    const nodes = [];
+    const top = [];
+    let section = null;
     let list = null;
+    const add = (node) => (section ? section.append(node) : top.push(node));
     for (const item of rules) {
       const node = ruleNode(item);
-      if (node.tagName === 'LI') {
+      if (node.tagName === 'H3') {
+        section = sectionNode(node);
+        top.push(section);
+        list = null;
+      } else if (node.tagName === 'LI') {
         if (!list) {
           list = document.createElement('ul');
           list.className = 'rules-list';
-          nodes.push(list);
+          add(list);
         }
         list.append(node);
       } else {
         list = null;
-        nodes.push(node);
+        add(node);
       }
     }
-    els.rules.replaceChildren(...nodes);
+    els.rules.replaceChildren(...top);
   }
 
   async function loadRules() {
@@ -361,6 +383,9 @@
     els.footerContact.textContent = `Contact: ${email}`;
     els.footerContact.classList.remove('hidden');
   }
+
+  // The footer's copyright year follows the calendar (the HTML has a fallback).
+  for (const el of document.querySelectorAll('.copyright-year')) el.textContent = new Date().getFullYear();
 
   loadRules();
   loadLinks();

@@ -177,7 +177,7 @@
 
 .line-end-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 
-/* Stadium count: the live display turns orange with blue digits, matching
+/* Arena count: the live display turns orange with blue digits, matching
    the public scoreboard (.scoreboard.admitted in styles.css), so officers
    can tell at a glance which count students are seeing. */
 .live-count-display.admitted { background: var(--gator-orange); }

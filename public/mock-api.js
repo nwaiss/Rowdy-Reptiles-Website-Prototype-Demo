@@ -269,7 +269,7 @@
   function requireMode(line, mode) {
     if (!line.active) throw new ApiError('Start a line first.');
     if (line.mode !== mode) {
-      throw new ApiError(mode === 'line' ? 'Switch back to the line count first.' : 'Switch to the stadium count first.');
+      throw new ApiError(mode === 'line' ? 'Switch back to the line count first.' : 'Switch to the arena count first.');
     }
   }
 
@@ -291,7 +291,7 @@
     const line = readLine();
     return {
       ...publicView(line),
-      // Kept even in stadium mode, so switching back shows the last numbers.
+      // Kept even in arena mode, so switching back shows the last numbers.
       lineBanded: line.banded,
       lineAfterBand: line.afterBand,
       admitted: line.admitted,
@@ -345,8 +345,13 @@
       });
       return adminView();
     }),
+    // Ending a line also takes down both messages (like the real server).
     'POST line/stop': admin(() => {
-      if (readLine().active) saveLine({ active: false });
+      if (readLine().active) {
+        saveLine({ active: false });
+        removeMessage(STORAGE.announcement);
+        removeMessage(STORAGE.info);
+      }
       return adminView();
     }),
     'POST line/no-more-bands': admin(() => { requireMode(readLine(), 'line'); saveLine({ bandsOut: true }); return adminView(); }),
